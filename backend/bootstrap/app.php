@@ -5,6 +5,7 @@ use App\Modules\Shared\Middleware\EnsureTeacherModuleEnabled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,6 +19,19 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'teacher.module' => EnsureTeacherModuleEnabled::class,
         ]);
+
+        // Set TRUSTED_PROXIES only behind a known reverse proxy (Render uses *).
+        // Leaving it unset preserves the local Docker development behavior.
+        $trustedProxies = env('TRUSTED_PROXIES');
+        if (is_string($trustedProxies) && trim($trustedProxies) !== '') {
+            $middleware->trustProxies(
+                at: trim($trustedProxies) === '*' ? '*' : array_map('trim', explode(',', $trustedProxies)),
+                headers: SymfonyRequest::HEADER_X_FORWARDED_FOR
+                    | SymfonyRequest::HEADER_X_FORWARDED_HOST
+                    | SymfonyRequest::HEADER_X_FORWARDED_PORT
+                    | SymfonyRequest::HEADER_X_FORWARDED_PROTO,
+            );
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
