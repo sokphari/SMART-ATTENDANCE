@@ -35,7 +35,7 @@ class AvatarApiTest extends TestCase
         Storage::disk('local')->assertExists($user->avatar_path);
         $image = $this->get(parse_url($user->avatar_path ? $upload->json('data.avatar_url') : '', PHP_URL_PATH));
         $image->assertOk()->assertHeader('content-type', 'image/webp');
-        $decoded = imagecreatefromstring($image->getContent());
+        $decoded = imagecreatefromstring($image->streamedContent());
         $this->assertLessThanOrEqual(300, imagesx($decoded));
         $this->assertLessThanOrEqual(300, imagesy($decoded));
         imagedestroy($decoded);

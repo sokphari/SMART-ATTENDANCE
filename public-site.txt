@@ -1,0 +1,53 @@
+In-Scope Deliverables
+Backend Database & Standard REST API:
+
+Database Tables: public_site_settings, public_features, public_partners, and demo_requests.
+
+Public Endpoints (Unauthenticated, Rate-Limited):
+
+GET /api/public/landing-config: Single aggregated JSON payload returning active settings, features, partner schools, and optional live campus metrics (students, departments, classrooms).
+
+GET /api/public/health: System status check powering the ● API online badge.
+
+POST /api/public/demo-requests: Captures school demo inquiries from the public modal.
+
+Admin Endpoints (Protected by System Administrator Role):
+
+GET / PUT /api/admin/public-site/settings
+
+CRUD /api/admin/public-site/features (including sort order & active toggles)
+
+CRUD /api/admin/public-site/partners (including logo uploads)
+
+GET / PATCH /api/admin/public-site/leads (lead status pipeline management)
+
+Admin Dashboard CMS Module (Management -> Public Website):
+
+Sidebar Integration: Add Public Website under the existing Management section (alongside Corrections and Audit Logs) with an unread badge for new demo leads.
+
+4 Management Tabs:
+
+Hero & General: Edit Hero title, subtitle, announcement pill (EN & KH), and toggle live campus statistics on/off.
+
+Feature Cards: Add, edit, reorder, or hide anti-cheating and classroom feature cards (Dynamic Rotating QR, GPS Geofencing, Device Binding).
+
+Partner Schools: Manage trusted school/university logos and names (Rupp, Ace, CamTech, Paragon).
+
+Demo Leads Inbox: View submitted school inquiries, filter by status (New, Contacted, Converted, Archived), and add internal follow-up notes.
+
+Public Landing Page (/) Upgrades:
+
+Enhanced Sticky Header: Features, New Features badge, Solutions, Resources, Pricing, How it works, For your school, EN/KH switcher, Book a demo modal trigger, and Sign in → button.
+
+Interactive Hero Check-In Sandbox: Functional 15-second rotating QR simulation with a "Simulate Student Scan" button and animated verification toast (✓ Checked in — GPS & QR verified).
+
+Dynamic API Hydration: Render Hero text, features, partner strip, and live ● API online indicator directly from /api/public/landing-config (with clean static fallbacks).
+
+Interactive ROI Calculator & Role Tabs: Semester time-saved slider + Teachers / Students / School Admins workflow tabs.
+
+Book a Demo Modal: Submits school inquiries straight to /api/public/demo-requests.
+
+Out-of-Scope
+Spinning up a separate microservice, separate domain deployment, or duplicate authentication system.
+
+Online payment gateway integration for pricing tiers (handled manually via Demo Leads).

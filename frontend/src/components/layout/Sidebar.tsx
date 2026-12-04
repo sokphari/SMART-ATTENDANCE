@@ -14,6 +14,7 @@ import { cx } from "@/lib/utils/cx";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { fetchDemoLeads } from "@/features/public-site/api";
 
 type SidebarProps = {
   collapsed: boolean;
@@ -47,6 +48,22 @@ export function Sidebar({
   const [expandedGroups, setExpandedGroups] = useState<string[]>([
     "Quick Access",
   ]);
+  const [newPublicLeadCount, setNewPublicLeadCount] = useState(0);
+
+  useEffect(() => {
+    if (role !== "admin") return;
+    let active = true;
+    const refreshCount = () => {
+      void fetchDemoLeads("new", 1).then((result) => {
+        if (active) setNewPublicLeadCount(result.data.total);
+      }).catch(() => {
+        if (active) setNewPublicLeadCount(0);
+      });
+    };
+    refreshCount();
+    const interval = window.setInterval(refreshCount, 60_000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [role]);
 
   useEffect(() => {
     try {
@@ -233,11 +250,15 @@ export function Sidebar({
                               !active && "group-hover:scale-105",
                             )}
                           />
+                          {collapsed && item.href === "/dashboard/public-site" && newPublicLeadCount > 0 && <span aria-label={`${newPublicLeadCount} ${t("new demo leads")}`} className="absolute right-1 top-1 size-2 rounded-full bg-danger" />}
                           {!collapsed && (
                             <>
                               <span className="truncate">{t(item.label)}</span>
+                              {item.href === "/dashboard/public-site" && newPublicLeadCount > 0 && (
+                                <span aria-label={`${newPublicLeadCount} ${t("new demo leads")}`} className="ml-auto rounded-pill bg-danger px-1.5 py-0.5 text-[10px] leading-none text-white">{newPublicLeadCount > 99 ? "99+" : newPublicLeadCount}</span>
+                              )}
                               {active && (
-                                <span className="ml-auto size-1.5 rounded-pill bg-white/90" />
+                                <span className={`${item.href === "/dashboard/public-site" && newPublicLeadCount > 0 ? "" : "ml-auto"} size-1.5 rounded-pill bg-white/90`} />
                               )}
                             </>
                           )}

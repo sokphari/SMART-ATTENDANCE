@@ -12,6 +12,7 @@ import {
   ClipboardList,
   FilePenLine,
   Gauge,
+  Globe2,
   GraduationCap,
   Layers,
   ScrollText,
@@ -31,6 +32,7 @@ export type NavItem = {
   description: string;
   endpoint?: string;
   permissionKey?: string;
+  badge?: number;
 };
 
 export type NavSection = {
@@ -135,6 +137,7 @@ export const ALL_NAV_ITEMS: NavItem[] = [
     description: "Every correction action, tracked end to end.",
     endpoint: "/api/v1/admin/audit-logs",
   },
+  { label: "Public Website", href: "/dashboard/public-site", icon: Globe2, description: "Manage the public landing page and demo requests." },
   {
     label: "Users & accounts",
     href: "/users",
@@ -259,7 +262,9 @@ export const ADMIN_ACCOUNT_NAV_ITEMS: NavItem[] = [
 ];
 
 export const ADMIN_NAV_SECTIONS: NavSection[] = [
-  ...NAV_SECTIONS,
+  ...NAV_SECTIONS.map((section) => section.label === "Management"
+    ? { ...section, items: [...section.items, ALL_NAV_ITEMS.find((item) => item.href === "/dashboard/public-site")!] }
+    : section),
   { label: "Account", icon: UserRound, items: ADMIN_ACCOUNT_NAV_ITEMS },
 ];
 

@@ -23,6 +23,7 @@ class LocalStudentCheckInApiTest extends TestCase
         parent::setUp();
         app()->detectEnvironment(fn () => 'local');
         config()->set('attendance.allow_local_qr_testing', true);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.random_int(1, 254)]);
     }
 
     /** @return array{0: Student, 1: Student, 2: AttendanceSession, 3: string} */

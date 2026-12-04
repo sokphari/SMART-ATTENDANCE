@@ -9,7 +9,7 @@ export type ClassSchedule = {
     teachers?: { id: number; name: string; code?: string }[];
   } | null;
   classroom_id: number;
-  classroom: { id: number; room_code: string; building?: string | null; floor?: string | null; allowed_radius_meters: number } | null;
+  classroom: { id: number; room_code: string; building?: string | null; floor?: string | null; allowed_radius_meters?: number } | null;
   time_slot_id: number | null;
   time_slot?: { id: number; name: string; starts_at: string; ends_at: string; period: { id: number; name: string; color: string } | null } | null;
   day_of_week: number;

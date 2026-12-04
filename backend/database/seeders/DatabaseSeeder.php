@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             EnrollmentSeeder::class,         // 15. Enroll demo students in active sections
             AttendanceTrackingDemoSeeder::class, // 16. Ready one class for attendance tracking
             AttendanceHistoryDemoSeeder::class, // 17. Seed linked attendance history and correction examples
+            PublicSiteSeeder::class, // Public landing page defaults (preserves CMS edits)
         ]);
     }
 }
