@@ -156,10 +156,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh w-full min-w-0 overflow-x-clip">
       <Sidebar collapsed={collapsed} user={user} teacherModules={teacherModules} />
       <div
-        className={`flex min-h-dvh flex-col transition-[padding] duration-300 ease-out ${collapsed ? "lg:pl-[76px]" : "lg:pl-64"}`}
+        className={`flex min-h-dvh min-w-0 flex-col transition-[padding] duration-300 ease-out ${collapsed ? "lg:pl-[76px]" : "lg:pl-64"}`}
       >
         <Topbar
           user={user}
@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onToggleTheme={toggleTheme}
           onLogout={handleLogout}
         />
-        <main className="w-full flex-1 px-4 pt-6 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
+        <main className="w-full min-w-0 max-w-full flex-1 overflow-x-clip px-3 pt-5 pb-28 sm:px-4 sm:pt-6 lg:px-8 lg:pt-8 lg:pb-12">
           <AppBreadcrumbs pathname={pathname} role={user?.role ?? null} />
           {children}
         </main>

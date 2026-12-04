@@ -40,11 +40,17 @@ const HIGHLIGHTS = [
   },
 ];
 
+// NEXT_PUBLIC values are shipped to every browser. Configure these only with
+// a dedicated, low-privilege HR test account, never a real administrator.
+const HR_TEST_EMAIL = process.env.NEXT_PUBLIC_HR_TEST_EMAIL ?? "";
+const HR_TEST_PASSWORD = process.env.NEXT_PUBLIC_HR_TEST_PASSWORD ?? "";
+const HAS_HR_TEST_ACCOUNT = Boolean(HR_TEST_EMAIL && HR_TEST_PASSWORD);
+
 export function LoginForm() {
   const router = useRouter();
   const { t } = useLocale();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(HR_TEST_EMAIL);
+  const [password, setPassword] = useState(HR_TEST_PASSWORD);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -191,6 +197,12 @@ export function LoginForm() {
             <p className="mt-1.5 text-sm text-muted">
               {t("Sign in to your Smart Attendance workspace.")}
             </p>
+
+            {HAS_HR_TEST_ACCOUNT && (
+              <p className="mt-4 rounded-control border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200">
+                {t("HR test account prefilled. These credentials are visible to anyone who can access this page.")}
+              </p>
+            )}
 
             {error && (
               <div role="alert" aria-live="assertive" className="mt-6 flex items-start gap-3 rounded-control border border-red-100 bg-danger-soft p-3.5 text-sm font-medium text-red-800">

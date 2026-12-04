@@ -139,7 +139,7 @@ export function NotificationBell() {
         aria-haspopup="true"
         aria-expanded={open}
         title={t("Alerts and login notifications")}
-        className={`relative flex size-9 cursor-pointer items-center justify-center rounded-control border border-hairline bg-card text-slate-500 transition-colors duration-200 hover:bg-brand-50 hover:text-brand-700 ${
+        className={`relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-control border border-hairline bg-card text-slate-600 transition-colors duration-200 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-300 ${
           open ? "bg-brand-50 text-brand-700 ring-2 ring-brand-500/30" : ""
         }`}
       >
@@ -167,7 +167,7 @@ export function NotificationBell() {
         <div
           role="region"
           aria-label={t("Notification center")}
-          className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-2xl border border-hairline bg-card/95 p-0 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+          className="fixed top-[4.5rem] right-2 z-50 flex max-h-[min(62dvh,34rem)] w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-hairline bg-card p-0 text-ink shadow-2xl animate-in fade-in zoom-in-95 duration-150 sm:absolute sm:top-full sm:right-0 sm:mt-2 sm:max-h-[min(32rem,calc(100dvh-6rem))] sm:w-[min(24rem,calc(100vw-2rem))]"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
@@ -175,9 +175,9 @@ export function NotificationBell() {
               <span className="flex size-7 items-center justify-center rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400">
                 <Bell className="size-4" />
               </span>
-              <div>
-                <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white leading-tight">{t("Notifications")}</h3>
-                <p className="text-[11px] text-slate-500">
+              <div className="min-w-0">
+                <h3 className="font-display text-sm font-bold text-ink leading-tight">{t("Notifications")}</h3>
+                <p className="text-[11px] text-muted">
                   {unreadCount > 0
                     ? `${unreadCount} unread update${unreadCount > 1 ? "s" : ""}`
                     : "All caught up"}
@@ -208,14 +208,14 @@ export function NotificationBell() {
           </div>
 
           {/* Filter Categories */}
-          <div className="flex items-center gap-1 border-b border-hairline px-3 py-1.5 bg-slate-50/50 dark:bg-slate-900/40 text-xs">
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-hairline bg-canvas px-3 py-2 text-xs">
             <button
               type="button"
               onClick={() => setCategory("all")}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 category === "all"
                   ? "bg-brand-500 text-white shadow-xs font-semibold"
-                  : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800"
+                  : "shrink-0 text-muted hover:bg-hairline/60 hover:text-ink"
               }`}
             >{t("All")}</button>
             <button
@@ -224,7 +224,7 @@ export function NotificationBell() {
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 category === "auth"
                   ? "bg-brand-500 text-white shadow-xs font-semibold"
-                  : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800"
+                  : "shrink-0 text-muted hover:bg-hairline/60 hover:text-ink"
               }`}
             >{t("Sign-ins & Security")}</button>
             <button
@@ -233,13 +233,13 @@ export function NotificationBell() {
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 category === "attendance"
                   ? "bg-brand-500 text-white shadow-xs font-semibold"
-                  : "text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800"
+                  : "shrink-0 text-muted hover:bg-hairline/60 hover:text-ink"
               }`}
             >{t("Attendance")}</button>
           </div>
 
           {/* List Content */}
-          <div className="max-h-80 overflow-y-auto divide-y divide-hairline">
+          <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-hairline overscroll-contain">
             {loadError && notifications.length === 0 ? (
               <div className="px-4 py-8 text-center">
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t("Notifications could not be loaded")}</p>
@@ -273,8 +273,8 @@ export function NotificationBell() {
                     key={notif.id}
                     className={`flex items-start gap-3 p-3 transition-colors ${
                       isUnread
-                        ? "bg-brand-50/40 dark:bg-brand-950/20"
-                        : "hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        ? "bg-brand-50 dark:bg-blue-950/50"
+                        : "bg-card hover:bg-canvas"
                     }`}
                   >
                     {/* Status Icon */}
@@ -316,7 +316,7 @@ export function NotificationBell() {
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-display text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <span className="font-display text-sm font-bold text-ink break-words">
                           {notif.title}
                         </span>
                         {isUnread && (
@@ -324,12 +324,12 @@ export function NotificationBell() {
                         )}
                       </div>
 
-                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 leading-snug break-words">
+                      <p className="mt-1 text-[13px] leading-snug text-ink/85 break-words">
                         {notif.message}
                       </p>
 
                       {/* Meta footer */}
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
                         <span>{formatRelativeTime(notif.created_at)}</span>
                         {notif.ip_address && (
                           <span className="rounded-sm bg-slate-100 dark:bg-slate-800 px-1 py-0.2 font-mono text-[9px] text-slate-500">
@@ -350,7 +350,7 @@ export function NotificationBell() {
           </div>
 
           {/* Footer */}
-          <div className="border-t border-hairline p-2 text-center bg-slate-50/60 dark:bg-slate-900/60 rounded-b-2xl">
+          <div className="shrink-0 border-t border-hairline bg-canvas p-3 text-center">
             <Link
               href="/audit-logs"
               onClick={() => setOpen(false)}

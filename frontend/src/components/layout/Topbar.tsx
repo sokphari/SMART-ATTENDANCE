@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BrandIcon, BrandLogo } from "@/components/ui/BrandLogo";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -179,8 +179,8 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-hairline bg-card/80 px-4 backdrop-blur-md lg:px-8">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-16 w-full min-w-0 shrink-0 items-center justify-between gap-2 border-b border-hairline bg-card/95 px-2.5 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-8">
+      <div className="flex min-w-0 shrink items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -192,10 +192,11 @@ export function Topbar({
 
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 lg:hidden"
+          className="flex shrink-0 items-center gap-2 lg:hidden"
           aria-label={t("Smart Attendance home")}
         >
-          <BrandLogo iconSize={30} />
+          <span className="sm:hidden"><BrandIcon size={32} /></span>
+          <span className="hidden sm:block lg:hidden"><BrandLogo iconSize={30} showKhmer={false} /></span>
         </Link>
 
         {current && (
@@ -221,7 +222,7 @@ export function Topbar({
         </form>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
         {isAdmin && (
           <div className="hidden items-center gap-2 lg:flex">
           <select
@@ -254,21 +255,31 @@ export function Topbar({
         {!isTeacher && (
           <Link
             href="/attendance"
-            className="hidden h-9 items-center gap-1.5 rounded-control bg-brand-600 px-3 text-xs font-bold text-white transition hover:bg-brand-700 md:flex"
+            className="hidden h-9 items-center gap-1.5 rounded-control bg-brand-600 px-3 text-xs font-bold text-white transition hover:bg-brand-700 lg:flex"
           >
             <ScanLine className="size-3.5" />
             {t("Quick Scan")}
           </Link>
         )}
         <LanguageSwitcher compact />
-        {isAdmin && <SystemHealth />}
+        {isAdmin && <span className="hidden lg:inline-flex"><SystemHealth /></span>}
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={t(darkMode ? "Switch to light mode" : "Switch to dark mode")}
           aria-pressed={darkMode}
           title={t(darkMode ? "Switch to light mode" : "Switch to dark mode")}
-          className="hidden h-9 items-center gap-1 rounded-pill border border-hairline bg-canvas p-1 transition-colors hover:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:flex"
+          className="flex size-9 shrink-0 items-center justify-center rounded-control border border-hairline bg-canvas text-muted transition-colors hover:border-brand-400 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:hidden"
+        >
+          {darkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={t(darkMode ? "Switch to light mode" : "Switch to dark mode")}
+          aria-pressed={darkMode}
+          title={t(darkMode ? "Switch to light mode" : "Switch to dark mode")}
+          className="hidden h-9 shrink-0 items-center gap-1 rounded-pill border border-hairline bg-canvas p-1 transition-colors hover:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:flex"
         >
           <span className={`flex size-7 items-center justify-center rounded-pill transition-colors ${!darkMode ? "bg-brand-600 text-white" : "text-muted"}`}><Sun className="size-4" /></span>
           <span className={`flex size-7 items-center justify-center rounded-pill transition-colors ${darkMode ? "bg-brand-600 text-white" : "text-muted"}`}><Moon className="size-4" /></span>
@@ -279,7 +290,7 @@ export function Topbar({
           title={t(isFullscreen ? "Exit fullscreen" : "Enter fullscreen")}
           aria-pressed={isFullscreen}
           onClick={() => void toggleFullscreen()}
-          className="hidden size-9 items-center justify-center rounded-control border border-hairline bg-card text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:flex"
+          className="hidden size-9 items-center justify-center rounded-control border border-hairline bg-card text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:flex"
         >
           {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
         </button>
@@ -292,16 +303,16 @@ export function Topbar({
               aria-label={t("Open profile menu")}
               aria-haspopup="menu"
               aria-expanded={profileOpen}
-              className="flex cursor-pointer items-center gap-2.5 rounded-pill border border-hairline bg-card py-1.5 pr-3 pl-1.5 transition-colors hover:bg-brand-50"
+              className="flex size-9 cursor-pointer items-center justify-center gap-2.5 rounded-pill border border-hairline bg-card p-1 text-ink transition-colors hover:bg-brand-50 dark:hover:bg-brand-900/50 lg:h-auto lg:w-auto lg:justify-start lg:py-1.5 lg:pr-3 lg:pl-1.5"
             >
               <span className="flex size-7 items-center justify-center rounded-pill bg-brand-600 text-[11px] font-bold text-white">
                 {getInitials(user.name)}
               </span>
-              <span className="hidden max-w-40 flex-col items-start gap-0.5 sm:flex">
+              <span className="hidden max-w-40 flex-col items-start gap-0.5 lg:flex">
                 <span className="truncate text-sm leading-none font-semibold">{user.name}</span>
                 <span className="text-[10px] leading-none text-muted">{t(isAdmin ? "System Administrator" : user.role ?? "user")}</span>
               </span>
-              <ChevronDown className="hidden size-3.5 text-muted sm:block" />
+              <ChevronDown className="hidden size-3.5 text-muted lg:block" />
             </button>
             {profileOpen && (
               <>
