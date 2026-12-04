@@ -13,6 +13,7 @@ import {
   ChevronDown,
   GraduationCap,
   MapPin,
+  Menu,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -47,6 +48,7 @@ export default function Home() {
   const [scanNotice, setScanNotice] = useState(false);
   const [teacherCount, setTeacherCount] = useState(25);
   const [workflow, setWorkflow] = useState<"teacher" | "student" | "admin">("teacher");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const demoDialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -134,9 +136,9 @@ export default function Home() {
         <div className="absolute inset-x-0 top-0 h-full bg-gradient-to-b from-white/60 via-transparent to-transparent dark:from-slate-950/20" />
       </div>
 
-      <header className="sticky top-0 z-30 border-b border-hairline/80 bg-canvas/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-7">
-          <Link href="/" aria-label={t("Smart Attendance home")} className="shrink-0"><BrandLogo iconSize={38} /></Link>
+      <header className="sticky top-0 z-30 border-b border-hairline/80 bg-canvas/95 backdrop-blur-xl supports-[backdrop-filter]:bg-canvas/85">
+        <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-[4.5rem] sm:gap-4 sm:px-7">
+          <Link href="/" aria-label={t("Smart Attendance home")} className="min-w-0 shrink"><BrandLogo iconSize={34} /></Link>
           <nav aria-label={t("Main navigation")} className="hidden items-center gap-4 lg:flex">
             <details className="group relative"><summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-semibold text-muted hover:text-ink">{t("Features")}<ChevronDown className="size-3.5 transition-transform group-open:rotate-180" /></summary><div className="absolute left-0 top-full z-40 mt-3 w-64 rounded-panel border border-hairline bg-card p-2 shadow-lift">{features.map(({ title }, index) => <a key={title} href="#features" className="block rounded-control px-3 py-2 text-sm font-medium text-ink hover:bg-canvas">{title}{index === 0 && <span className="ml-2 rounded-pill bg-brand-500/10 px-2 py-0.5 text-[10px] font-bold text-brand-600 dark:text-brand-300">{t("New")}</span>}</a>)}</div></details>
             <span className="rounded-pill bg-brand-500/10 px-2 py-1 text-[10px] font-bold text-brand-600 dark:text-brand-300">{t("New features")}</span>
@@ -145,11 +147,21 @@ export default function Home() {
             <a href="#how-it-works" className="text-sm font-semibold text-muted transition-colors hover:text-ink">{t("How it works")}</a>
             <a href="#for-your-school" className="text-sm font-semibold text-muted transition-colors hover:text-ink">{t("For your school")}</a>
           </nav>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <LanguageSwitcher compact />
             <Button size="sm" variant="secondary" className="hidden xl:inline-flex" onClick={() => { setDemoState("idle"); setDemoOpen(true); }}>{t("Book a demo")}</Button>
-            <Link href="/login"><Button size="sm">{t("Sign in")}<ArrowRight className="size-4" /></Button></Link>
+            <Link href="/login" className="hidden sm:block"><Button size="sm">{t("Sign in")}<ArrowRight className="size-4" /></Button></Link>
+            <button type="button" aria-label={mobileMenuOpen ? t("Close menu") : t("Open menu")} aria-expanded={mobileMenuOpen} aria-controls="public-mobile-menu" onClick={() => setMobileMenuOpen((open) => !open)} className="inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-hairline bg-card text-ink transition-colors hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:hidden">
+              {mobileMenuOpen ? <span aria-hidden="true" className="text-xl leading-none">×</span> : <Menu aria-hidden="true" className="size-4.5" />}
+            </button>
           </div>
+          {mobileMenuOpen && <nav id="public-mobile-menu" aria-label={t("Main navigation")} className="absolute inset-x-3 top-[calc(100%+0.5rem)] z-50 grid gap-1 rounded-panel border border-hairline bg-card p-2 shadow-lift sm:inset-x-7 lg:hidden">
+            {[["#features", t("Features")], ["#for-your-school", t("Solutions")], ["#pricing", t("Pricing")], ["#how-it-works", t("How it works")], ["#for-your-school", t("For your school")]].map(([href, label]) => <a key={`${href}-${label}`} href={href} onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink transition-colors hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">{label}</a>)}
+            <div className="mt-1 grid grid-cols-2 gap-2 border-t border-hairline pt-2">
+              <Button size="sm" variant="secondary" className="w-full" onClick={() => { setMobileMenuOpen(false); setDemoState("idle"); setDemoOpen(true); }}>{t("Book a demo")}</Button>
+              <Link href="/login" onClick={() => setMobileMenuOpen(false)}><Button size="sm" className="w-full">{t("Sign in")}<ArrowRight className="size-4" /></Button></Link>
+            </div>
+          </nav>}
         </div>
       </header>
 
@@ -173,9 +185,9 @@ export default function Home() {
           <div className="mt-7"><PublicApiStatus /></div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-xl lg:ml-auto">
+        <div className="relative mx-auto min-w-0 w-full max-w-xl lg:ml-auto">
           <div aria-hidden="true" className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-brand-400/20 via-indigo-400/10 to-emerald-400/15 blur-2xl" />
-          <Card className="relative overflow-hidden rounded-[1.75rem] border-slate-700/70 bg-slate-950 p-5 text-white shadow-2xl shadow-blue-950/20 dark:bg-slate-900 sm:p-7">
+          <Card className="relative min-w-0 overflow-hidden rounded-[1.75rem] border-slate-700/70 bg-slate-950 p-4 text-white shadow-2xl shadow-blue-950/20 dark:bg-slate-900 sm:p-7">
             <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-5">
               <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300"><BookOpen className="size-5" /></span><div><p className="text-sm font-bold">{t("Class attendance")}</p><p className="mt-0.5 text-xs text-slate-400">{t("A simple check-in flow")}</p></div></div>
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"><span className="size-1.5 rounded-full bg-emerald-400" />{t("QR check-in")}</span>
