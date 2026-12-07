@@ -17,7 +17,9 @@ export function fetchDepartments() {
 }
 
 export function createStudent(input: StudentInput) {
-  return apiFetch<{ data: Student }>(STUDENTS_URL, { method: "POST", body: input }).then(async (result) => {
+  // Render free services may take longer to wake from sleep. Avoid aborting an
+  // in-flight create too early; never automatically retry this non-idempotent POST.
+  return apiFetch<{ data: Student }>(STUDENTS_URL, { method: "POST", body: input, timeoutMs: 65_000 }).then(async (result) => {
     await revalidateStudents();
     return result;
   });

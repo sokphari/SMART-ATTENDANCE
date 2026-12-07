@@ -1286,4 +1286,10 @@ export const khmer: Record<string, string> = {
   "new demo leads": "សំណើបង្ហាញប្រព័ន្ធថ្មី",
   "hours": "ម៉ោង",
   "API degraded": "API ដំណើរការមានកម្រិត",
+  "Could not verify the active semester. Refresh the page or create this account as inactive.": "មិនអាចផ្ទៀងផ្ទាត់ឆមាសសកម្មបានទេ។ សូមផ្ទុកទំព័រឡើងវិញ ឬបង្កើតគណនីនេះជាស្ថានភាពអសកម្ម។",
+  "An active student needs exactly one active semester. Set up the academic year and semester before creating an active student.": "និស្សិតសកម្មត្រូវការឆមាសសកម្មតែមួយ។ សូមរៀបចំឆ្នាំសិក្សា និងឆមាស មុនពេលបង្កើតនិស្សិតសកម្ម។",
+  "An active student needs exactly one active semester and an active class section in the selected department. Set up academic terms and classes before creating an active student.": "និស្សិតសកម្មត្រូវការឆមាសសកម្មតែមួយ និងក្រុមថ្នាក់សកម្មក្នុងដេប៉ាតឺម៉ង់ដែលបានជ្រើស។ សូមរៀបចំឆមាស និងថ្នាក់ មុនពេលបង្កើតនិស្សិតសកម្ម។",
+  "Checking academic setup…": "កំពុងពិនិត្យការរៀបចំការសិក្សា…",
+  "The server could not create the student. Check the production server logs; the request was not confirmed.": "ម៉ាស៊ីនមេមិនអាចបង្កើតនិស្សិតបានទេ។ សូមពិនិត្យកំណត់ហេតុម៉ាស៊ីនមេផលិតកម្ម។ មិនទាន់អាចបញ្ជាក់សំណើនេះបានទេ។",
+  "The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate.": "សំណើអស់ពេល ឬម៉ាស៊ីនមេកំពុងចាប់ផ្តើមឡើងវិញ។ សូមពិនិត្យបញ្ជីនិស្សិត មុនពេលសាកល្បងម្ដងទៀត ដើម្បីជៀសវាងការបង្កើតស្ទួន។",
 };

@@ -21,6 +21,7 @@ type ApiOptions = {
   body?: unknown;
   auth?: boolean;
   cache?: RequestCache;
+  timeoutMs?: number;
 };
 
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -29,7 +30,7 @@ export async function apiFetch<T = unknown>(
   path: string,
   options: ApiOptions = {},
 ): Promise<T> {
-  const { method = "GET", body, auth = true } = options;
+  const { method = "GET", body, auth = true, timeoutMs = REQUEST_TIMEOUT_MS } = options;
 
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -39,7 +40,7 @@ export async function apiFetch<T = unknown>(
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(path, {
       method,
