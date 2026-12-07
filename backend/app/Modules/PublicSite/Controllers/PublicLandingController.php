@@ -50,7 +50,9 @@ class PublicLandingController extends Controller
     {
         try {
             DB::connection()->select('select 1');
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            report($exception);
+
             return response()->json(['status' => 'degraded', 'timestamp' => now()->toIso8601String()]);
         }
 

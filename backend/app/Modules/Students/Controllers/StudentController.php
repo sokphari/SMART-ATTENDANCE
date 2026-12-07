@@ -8,6 +8,7 @@ use App\Modules\Students\Requests\RequestStore;
 use App\Modules\Students\Requests\RequestUpdate;
 use App\Modules\Students\Resources\StudentResource;
 use App\Modules\Students\Services\StudentServices;
+use App\Services\Monitoring\TelegramErrorAlertService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -47,6 +48,7 @@ class StudentController extends Controller
                 'admin_user_id' => $request->user()?->getAuthIdentifier(),
                 'exception' => $exception,
             ]);
+            app(TelegramErrorAlertService::class)->notify($exception, $request, $requestId);
 
             return response()->json([
                 'message' => 'Student could not be created. Contact an administrator with the request ID.',
