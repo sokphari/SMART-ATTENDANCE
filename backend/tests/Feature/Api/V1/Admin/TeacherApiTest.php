@@ -7,8 +7,13 @@ use App\Enums\UserRole;
 use App\Models\Department;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Modules\Teachers\Services\TeacherServices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 class TeacherApiTest extends TestCase
@@ -119,6 +124,44 @@ class TeacherApiTest extends TestCase
             'department_id' => 99999,
             'teacher_code' => 'TCH-2001',
         ])->assertStatus(422)->assertJsonValidationErrors('department_id');
+    }
+
+    public function test_unexpected_teacher_creation_failure_reaches_telegram_monitoring(): void
+    {
+        $this->actingAsAdmin();
+        $department = Department::factory()->create();
+        config([
+            'services.telegram_error_alerts.enabled' => true,
+            'services.telegram_error_alerts.bot_token' => 'teacher-test-token',
+            'services.telegram_error_alerts.chat_id' => '-100123456789',
+            'services.telegram_error_alerts.cooldown' => 300,
+            'services.telegram_error_alerts.timeout' => 3,
+            'services.telegram_error_alerts.global_limit_per_minute' => 20,
+        ]);
+        Cache::flush();
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+
+        $teacherServices = Mockery::mock(TeacherServices::class);
+        $teacherServices->shouldReceive('create')->once()->andThrow(new RuntimeException('Synthetic teacher create failure.'));
+        $this->app->instance(TeacherServices::class, $teacherServices);
+
+        $this->postJson('/api/v1/admin/teachers', [
+            'name' => 'Test Teacher',
+            'email' => 'teacher-monitoring@example.edu',
+            'password' => 'secret-password',
+            'department_id' => $department->id,
+            'teacher_code' => 'TCH-MONITOR-1',
+        ])->assertInternalServerError();
+
+        Http::assertSent(function ($request): bool {
+            $text = (string) $request['text'];
+
+            return str_contains($text, 'POST')
+                && str_contains($text, '/api/v1/admin/teachers')
+                && str_contains($text, 'Unexpected application error')
+                && ! str_contains($text, 'teacher-monitoring@example.edu')
+                && ! str_contains($text, 'Synthetic teacher create failure.');
+        });
     }
 
     public function test_admin_can_show_teacher(): void

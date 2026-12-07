@@ -174,6 +174,23 @@ class TelegramErrorAlertTest extends TestCase
         });
     }
 
+    public function test_rendered_http_500_is_alerted_even_when_laravel_would_not_report_it(): void
+    {
+        config(['app.debug' => false]);
+        Route::get('/_test/telegram-monitoring-http-500', static function () {
+            abort(500);
+        });
+
+        $this->getJson('/_test/telegram-monitoring-http-500')->assertInternalServerError();
+
+        Http::assertSent(function ($request): bool {
+            $text = (string) $request['text'];
+
+            return str_contains($text, 'Status: 500')
+                && str_contains($text, '/_test/telegram-monitoring-http-500');
+        });
+    }
+
     public function test_artisan_test_command_sends_synthetic_alert_without_database_access(): void
     {
         $this->artisan('monitoring:test-telegram')

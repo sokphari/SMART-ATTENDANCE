@@ -6,6 +6,7 @@ use App\Services\Monitoring\TelegramErrorAlertService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -37,5 +38,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->report(function (\Throwable $exception): void {
             app(TelegramErrorAlertService::class)->notify($exception);
+        });
+
+        // Laravel intentionally skips reporting some HTTP exceptions, including
+        // HttpException 500. Inspect rendered exceptions too so those server
+        // failures still reach monitoring; the service filters ordinary 4xx.
+        $exceptions->render(function (\Throwable $exception, Request $request): void {
+            app(TelegramErrorAlertService::class)->notify($exception, $request);
         });
     })->create();
