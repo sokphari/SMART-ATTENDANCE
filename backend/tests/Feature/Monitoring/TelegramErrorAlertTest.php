@@ -148,6 +148,15 @@ class TelegramErrorAlertTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_telegram_api_failure_does_not_change_an_application_response(): void
+    {
+        config(['app.debug' => false]);
+        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('Telegram unavailable.'));
+        Route::get('/_test/telegram-monitoring-response', static fn () => response()->json(['ok' => false], 500));
+
+        $this->getJson('/_test/telegram-monitoring-response')->assertInternalServerError();
+    }
+
     public function test_validation_and_not_found_errors_are_ignored(): void
     {
         $service = app(TelegramErrorAlertService::class);
@@ -191,6 +200,50 @@ class TelegramErrorAlertTest extends TestCase
         });
     }
 
+    public function test_plain_http_500_response_without_an_exception_is_alerted(): void
+    {
+        Route::get('/_test/telegram-monitoring-plain-500', static fn () => response()->json(['message' => 'failed'], 500));
+
+        $this->getJson('/_test/telegram-monitoring-plain-500')->assertInternalServerError();
+
+        Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], '/_test/telegram-monitoring-plain-500')
+            && str_contains((string) $request['text'], 'Status: 500'));
+    }
+
+    public function test_reporting_and_response_monitoring_do_not_send_duplicate_alerts(): void
+    {
+        Route::get('/_test/telegram-monitoring-duplicate', static function () {
+            try {
+                throw new RuntimeException('Sensitive create failure for private@example.edu.');
+            } catch (RuntimeException $exception) {
+                // Mirrors a controller converting a caught failure to JSON.
+                report($exception);
+            }
+
+            return response()->json(['message' => 'failed'], 500);
+        });
+
+        $this->getJson('/_test/telegram-monitoring-duplicate')->assertInternalServerError();
+
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request): bool {
+            $text = (string) $request['text'];
+
+            return str_contains($text, '/_test/telegram-monitoring-duplicate')
+                && ! str_contains($text, 'private@example.edu')
+                && ! str_contains($text, 'Sensitive create failure');
+        });
+    }
+
+    public function test_plain_http_422_response_is_not_alerted(): void
+    {
+        Route::get('/_test/telegram-monitoring-422', static fn () => response()->json(['message' => 'invalid'], 422));
+
+        $this->getJson('/_test/telegram-monitoring-422')->assertUnprocessable();
+
+        Http::assertNothingSent();
+    }
+
     public function test_artisan_test_command_sends_synthetic_alert_without_database_access(): void
     {
         $this->artisan('monitoring:test-telegram')
@@ -199,6 +252,21 @@ class TelegramErrorAlertTest extends TestCase
 
         Http::assertSent(function ($request): bool {
             return str_contains((string) $request['text'], 'TELEGRAM MONITORING TEST');
+        });
+    }
+
+    public function test_artisan_exception_command_uses_centralized_reporting(): void
+    {
+        $this->artisan('monitoring:test-exception')
+            ->expectsOutput('Synthetic exception passed to Laravel reporting. Verify the Telegram alert and server logs.')
+            ->assertExitCode(0);
+
+        Http::assertSent(function ($request): bool {
+            $text = (string) $request['text'];
+
+            return str_contains($text, 'Background / Scheduled Task')
+                && str_contains($text, 'Status: 500')
+                && ! str_contains($text, 'Synthetic centralized monitoring test exception.');
         });
     }
 }

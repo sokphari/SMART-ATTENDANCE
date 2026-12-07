@@ -8,7 +8,6 @@ use App\Modules\Students\Requests\RequestStore;
 use App\Modules\Students\Requests\RequestUpdate;
 use App\Modules\Students\Resources\StudentResource;
 use App\Modules\Students\Services\StudentServices;
-use App\Services\Monitoring\TelegramErrorAlertService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -40,6 +39,7 @@ class StudentController extends Controller
             throw $exception;
         } catch (Throwable $exception) {
             $requestId = $this->requestId($request);
+            $request->headers->set('X-Request-ID', $requestId);
 
             // Do not log request payloads, emails, passwords, or student data.
             // The exception object preserves the server-side stack trace.
@@ -48,7 +48,9 @@ class StudentController extends Controller
                 'admin_user_id' => $request->user()?->getAuthIdentifier(),
                 'exception' => $exception,
             ]);
-            app(TelegramErrorAlertService::class)->notify($exception, $request, $requestId);
+            // This controller converts the exception into its own JSON 500
+            // response, so explicitly send it through Laravel's report hooks.
+            report($exception);
 
             return response()->json([
                 'message' => 'Student could not be created. Contact an administrator with the request ID.',

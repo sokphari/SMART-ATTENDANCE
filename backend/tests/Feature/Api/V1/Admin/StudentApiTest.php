@@ -13,6 +13,8 @@ use App\Models\Student;
 use App\Models\User;
 use App\Modules\Students\Services\StudentClassAllocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Mockery;
@@ -152,6 +154,15 @@ class StudentApiTest extends TestCase
         $allocation = Mockery::mock(StudentClassAllocationService::class);
         $allocation->shouldReceive('allocate')->once()->andThrow(new RuntimeException('Simulated allocation failure.'));
         $this->app->instance(StudentClassAllocationService::class, $allocation);
+        config([
+            'services.telegram_error_alerts.enabled' => true,
+            'services.telegram_error_alerts.bot_token' => 'student-test-token',
+            'services.telegram_error_alerts.chat_id' => '-100123456789',
+            'services.telegram_error_alerts.cooldown' => 300,
+            'services.telegram_error_alerts.global_limit_per_minute' => 20,
+        ]);
+        Cache::flush();
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true], 200)]);
         Log::spy();
 
         $this->postJson('/api/v1/admin/students', [
@@ -172,6 +183,16 @@ class StudentApiTest extends TestCase
                 && ($context['request_id'] ?? null) === 'test-student-create-001'
                 && ($context['admin_user_id'] ?? null) === $admin->id
                 && ($context['exception'] ?? null) instanceof RuntimeException;
+        });
+
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request): bool {
+            $text = (string) $request['text'];
+
+            return str_contains($text, '/api/v1/admin/students')
+                && str_contains($text, 'Request ID: test-student-create-001')
+                && ! str_contains($text, 'rollback@example.edu')
+                && ! str_contains($text, 'Simulated allocation failure.');
         });
 
         $this->assertDatabaseMissing('users', ['email' => 'rollback@example.edu']);

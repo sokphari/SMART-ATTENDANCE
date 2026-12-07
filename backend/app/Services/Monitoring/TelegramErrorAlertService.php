@@ -21,6 +21,8 @@ use Throwable;
 
 class TelegramErrorAlertService
 {
+    public const REQUEST_ALERT_ATTRIBUTE = 'telegram_error_alert_notified';
+
     /** @var array<string, int> In-process fallback when the configured cache is unavailable. */
     private static array $fallbackWindows = [];
     private static array $fallbackCounts = [];
@@ -46,6 +48,10 @@ class TelegramErrorAlertService
         }
 
         $request ??= $this->currentRequest();
+        if ($request?->attributes->get(self::REQUEST_ALERT_ATTRIBUTE) === true) {
+            return;
+        }
+
         $requestId = $this->normalizeRequestId($requestId ?? $request?->header('X-Request-ID'));
         $message = $this->formatException($exception, $request, $requestId);
         $fingerprint = hash('sha256', implode('|', [
@@ -59,6 +65,8 @@ class TelegramErrorAlertService
         if (! $this->claimAlertSlot($fingerprint)) {
             return;
         }
+
+        $request?->attributes->set(self::REQUEST_ALERT_ATTRIBUTE, true);
 
         // Send before returning the response. This also covers controllers
         // that catch an exception and return their own HTTP 500 response.
