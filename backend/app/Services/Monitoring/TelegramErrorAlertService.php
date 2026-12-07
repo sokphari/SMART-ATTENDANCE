@@ -11,6 +11,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PDOException;
@@ -59,15 +60,9 @@ class TelegramErrorAlertService
             return;
         }
 
-        if (! app()->runningInConsole() && $request !== null) {
-            // Laravel invokes terminating callbacks after the HTTP response has
-            // been sent, so Telegram latency does not hold the user response.
-            app()->terminating(fn () => $this->deliver($token, $chatId, $message, $fingerprint));
-
-            return;
-        }
-
-        $this->deliver($token, $chatId, $message, $fingerprint);
+        // Send before returning the response. This also covers controllers
+        // that catch an exception and return their own HTTP 500 response.
+        $this->deliver($token, $chatId, $message, $fingerprint, $requestId);
     }
 
     /** Send a deliberately synthetic alert for the private Artisan test command. */
@@ -100,7 +95,9 @@ class TelegramErrorAlertService
             'This is a test message. No application data was read or changed.',
         ]);
 
-        return $this->send($token, $chatId, $text);
+        [$delivered] = $this->send($token, $chatId, $text);
+
+        return $delivered;
     }
 
     public function isEnabled(): bool
@@ -319,7 +316,8 @@ class TelegramErrorAlertService
         }
     }
 
-    private function send(string $token, string $chatId, string $message): bool
+    /** @return array{0: bool, 1: ?string} */
+    private function send(string $token, string $chatId, string $message): array
     {
         $timeout = max(1, min(5, (int) config('services.telegram_error_alerts.timeout', 3)));
 
@@ -332,19 +330,36 @@ class TelegramErrorAlertService
                     'disable_web_page_preview' => true,
                 ]);
 
-            return $response->successful() && $response->json('ok') === true;
-        } catch (Throwable) {
-            // Never report/log this failure here: doing so could recurse and the
-            // monitoring integration must not affect the original request.
-            return false;
+            if ($response->successful() && $response->json('ok') === true) {
+                return [true, null];
+            }
+
+            return [false, 'telegram_http_status_'.$response->status()];
+        } catch (Throwable $exception) {
+            // The exception message may contain the Telegram URL and bot token.
+            return [false, 'transport_error_'.class_basename($exception)];
         }
     }
 
-    private function deliver(string $token, string $chatId, string $message, string $fingerprint): void
+    private function deliver(
+        string $token,
+        string $chatId,
+        string $message,
+        string $fingerprint,
+        string $requestId,
+    ): void
     {
-        if ($this->send($token, $chatId, $message)) {
+        [$delivered, $failure] = $this->send($token, $chatId, $message);
+        if ($delivered) {
             return;
         }
+
+        // Never log the request URL, response body, exception message, or
+        // application payload. Those can contain secrets or personal data.
+        Log::warning('Telegram error alert delivery failed.', [
+            'request_id' => $requestId,
+            'reason' => $failure,
+        ]);
 
         // Allow a later occurrence to retry a failed delivery while the global
         // limiter still protects the channel from a burst of retries.
