@@ -11,6 +11,10 @@ use App\Modules\Students\Services\StudentServices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class StudentController extends Controller
 {
@@ -27,9 +31,39 @@ class StudentController extends Controller
 
     public function store(RequestStore $request): JsonResponse
     {
-        $student = $this->students->create($request->validated());
+        try {
+            $student = $this->students->create($request->validated());
+        } catch (ValidationException $exception) {
+            // Academic setup and duplicate-field failures are expected client
+            // errors and must keep Laravel's normal JSON 422 response.
+            throw $exception;
+        } catch (Throwable $exception) {
+            $requestId = $this->requestId($request);
+
+            // Do not log request payloads, emails, passwords, or student data.
+            // The exception object preserves the server-side stack trace.
+            Log::error('Admin student creation failed.', [
+                'request_id' => $requestId,
+                'admin_user_id' => $request->user()?->getAuthIdentifier(),
+                'exception' => $exception,
+            ]);
+
+            return response()->json([
+                'message' => 'Student could not be created. Contact an administrator with the request ID.',
+                'request_id' => $requestId,
+            ], 500)->header('X-Request-ID', $requestId);
+        }
 
         return (new StudentResource($student))->response()->setStatusCode(201);
+    }
+
+    private function requestId(Request $request): string
+    {
+        $requestId = (string) $request->header('X-Request-ID', '');
+
+        return preg_match('/^[A-Za-z0-9._-]{8,80}$/', $requestId) === 1
+            ? $requestId
+            : (string) Str::uuid();
     }
 
     public function show(Student $student): StudentResource

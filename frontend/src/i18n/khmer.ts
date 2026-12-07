@@ -1292,4 +1292,5 @@ export const khmer: Record<string, string> = {
   "Checking academic setup…": "កំពុងពិនិត្យការរៀបចំការសិក្សា…",
   "The server could not create the student. Check the production server logs; the request was not confirmed.": "ម៉ាស៊ីនមេមិនអាចបង្កើតនិស្សិតបានទេ។ សូមពិនិត្យកំណត់ហេតុម៉ាស៊ីនមេផលិតកម្ម។ មិនទាន់អាចបញ្ជាក់សំណើនេះបានទេ។",
   "The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate.": "សំណើអស់ពេល ឬម៉ាស៊ីនមេកំពុងចាប់ផ្តើមឡើងវិញ។ សូមពិនិត្យបញ្ជីនិស្សិត មុនពេលសាកល្បងម្ដងទៀត ដើម្បីជៀសវាងការបង្កើតស្ទួន។",
+  "Request ID": "លេខសម្គាល់សំណើ",
 };

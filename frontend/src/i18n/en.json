@@ -696,5 +696,6 @@
   "An active student needs exactly one active semester and an active class section in the selected department. Set up academic terms and classes before creating an active student.": "An active student needs exactly one active semester and an active class section in the selected department. Set up academic terms and classes before creating an active student.",
   "Checking academic setup…": "Checking academic setup…",
   "The server could not create the student. Check the production server logs; the request was not confirmed.": "The server could not create the student. Check the production server logs; the request was not confirmed.",
-  "The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate.": "The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate."
+  "The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate.": "The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate.",
+  "Request ID": "Request ID"
 }

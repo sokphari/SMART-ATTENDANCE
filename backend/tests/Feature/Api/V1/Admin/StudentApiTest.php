@@ -11,8 +11,12 @@ use App\Models\Course;
 use App\Models\Semester;
 use App\Models\Student;
 use App\Models\User;
+use App\Modules\Students\Services\StudentClassAllocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
+use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 class StudentApiTest extends TestCase
@@ -115,6 +119,64 @@ class StudentApiTest extends TestCase
             'student_code' => 'STU-1001',
             'year_level' => 2,
         ])->assertStatus(422)->assertJsonValidationErrors('email');
+    }
+
+    public function test_active_student_without_academic_setup_returns_422_without_orphan_records(): void
+    {
+        $this->actingAsAdmin();
+        $department = Department::factory()->create();
+
+        $this->postJson('/api/v1/admin/students', [
+            'name' => 'Test Student',
+            'email' => 'no-term@example.edu',
+            'password' => 'secret-password',
+            'department_id' => $department->id,
+            'year_level' => 1,
+            'gender' => 'female',
+            'status' => 'active',
+        ])->assertUnprocessable()->assertJsonValidationErrors('academic_period');
+
+        $this->assertDatabaseMissing('users', ['email' => 'no-term@example.edu']);
+        $this->assertSame(0, Student::query()->count());
+    }
+
+    public function test_unexpected_allocation_failure_is_logged_and_rolls_back_student_creation(): void
+    {
+        $admin = $this->actingAsAdmin();
+        $department = Department::factory()->create();
+        $year = AcademicYear::factory()->active()->create();
+        $semester = Semester::factory()->create(['academic_year_id' => $year->id, 'status' => 'active']);
+        $course = Course::factory()->create(['department_id' => $department->id]);
+        ClassSection::factory()->create(['course_id' => $course->id, 'semester_id' => $semester->id]);
+
+        $allocation = Mockery::mock(StudentClassAllocationService::class);
+        $allocation->shouldReceive('allocate')->once()->andThrow(new RuntimeException('Simulated allocation failure.'));
+        $this->app->instance(StudentClassAllocationService::class, $allocation);
+        Log::spy();
+
+        $this->postJson('/api/v1/admin/students', [
+            'name' => 'Rollback Student',
+            'email' => 'rollback@example.edu',
+            'password' => 'secret-password',
+            'department_id' => $department->id,
+            'year_level' => 1,
+            'gender' => 'male',
+            'status' => 'active',
+        ], ['X-Request-ID' => 'test-student-create-001'])
+            ->assertStatus(500)
+            ->assertJsonPath('request_id', 'test-student-create-001')
+            ->assertHeader('X-Request-ID', 'test-student-create-001');
+
+        Log::shouldHaveReceived('error')->once()->withArgs(function (string $message, array $context) use ($admin): bool {
+            return $message === 'Admin student creation failed.'
+                && ($context['request_id'] ?? null) === 'test-student-create-001'
+                && ($context['admin_user_id'] ?? null) === $admin->id
+                && ($context['exception'] ?? null) instanceof RuntimeException;
+        });
+
+        $this->assertDatabaseMissing('users', ['email' => 'rollback@example.edu']);
+        $this->assertSame(0, Student::query()->count());
+        $this->assertSame(0, \App\Models\Enrollment::query()->count());
     }
 
     public function test_create_student_validates_duplicate_code(): void

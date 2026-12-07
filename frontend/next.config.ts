@@ -5,23 +5,39 @@ import type { NextConfig } from "next";
 const fallbackApiProxyUrl = "http://localhost:8001";
 const configuredApiProxyUrl = process.env.API_PROXY_URL?.trim();
 
+if (process.env.NODE_ENV === "production" && !configuredApiProxyUrl) {
+  throw new Error(
+    "API_PROXY_URL must be set for production builds so Next.js can reach the Laravel API.",
+  );
+}
+
 function resolveApiProxyUrl(value: string | undefined): string {
   if (!value) return fallbackApiProxyUrl;
 
+  let url: URL;
   try {
-    const url = new URL(value);
-    if ((url.protocol === "http:" || url.protocol === "https:") && url.hostname) {
-      return value.replace(/\/+$/, "");
-    }
+    url = new URL(value);
   } catch {
-    // Use the local API default when the environment value is incomplete,
-    // such as `https` without a hostname.
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("API_PROXY_URL must be a valid absolute HTTP(S) URL in production.");
+    }
+    console.warn(`Invalid API_PROXY_URL "${value}"; using ${fallbackApiProxyUrl}.`);
+    return fallbackApiProxyUrl;
   }
 
-  console.warn(
-    `Invalid API_PROXY_URL "${value}"; using ${fallbackApiProxyUrl}.`,
-  );
-  return fallbackApiProxyUrl;
+  if (!(["http:", "https:"].includes(url.protocol) && url.hostname)) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("API_PROXY_URL must be a valid absolute HTTP(S) URL in production.");
+    }
+    console.warn(`Invalid API_PROXY_URL "${value}"; using ${fallbackApiProxyUrl}.`);
+    return fallbackApiProxyUrl;
+  }
+
+  if (process.env.NODE_ENV === "production" && ["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
+    throw new Error("Production API_PROXY_URL cannot point to localhost.");
+  }
+
+  return value.replace(/\/+$/, "");
 }
 
 const apiProxyUrl = resolveApiProxyUrl(configuredApiProxyUrl);

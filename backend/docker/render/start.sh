@@ -16,6 +16,10 @@ export APP_ENV=production
 export APP_DEBUG=false
 export DB_CONNECTION=pgsql
 export DB_SSLMODE=require
+# Render collects container output, not Laravel's default storage/logs file.
+# Force the production process to send Laravel errors to the container stream.
+export LOG_CHANNEL=stderr
+export LOG_LEVEL="${LOG_LEVEL:-info}"
 
 PORT="${PORT:-10000}"
 

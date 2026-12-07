@@ -53,7 +53,7 @@ export function StudentCreateView() {
       if (caught instanceof ApiError && Object.values(caught.errors).flat()[0]) {
         setError(Object.values(caught.errors).flat()[0]);
       } else if (caught instanceof ApiError && caught.status >= 500) {
-        setError(t("The server could not create the student. Check the production server logs; the request was not confirmed."));
+        setError(`${t("The server could not create the student. Check the production server logs; the request was not confirmed.")}${caught.requestId ? ` ${t("Request ID")}: ${caught.requestId}` : ""}`);
       } else if (caught instanceof ApiError && caught.status === 0) {
         setError(t("The request timed out or the server is waking up. Check the student list before retrying to avoid a duplicate."));
       } else {

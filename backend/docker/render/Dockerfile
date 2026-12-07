@@ -73,6 +73,10 @@ RUN printf '%s\n' \
     'pm.process_idle_timeout = 10s' \
     'pm.max_requests = 300' \
     'clear_env = no' \
+    'catch_workers_output = yes' \
+    'decorate_workers_output = no' \
+    'php_admin_flag[log_errors] = on' \
+    'php_admin_value[error_log] = /proc/self/fd/2' \
     > /usr/local/etc/php-fpm.d/zzz-render.conf
 
 # PHP production configuration

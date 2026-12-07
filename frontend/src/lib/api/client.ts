@@ -3,16 +3,19 @@ import { getToken } from "./session";
 export class ApiError extends Error {
   status: number;
   errors: Record<string, string[]>;
+  requestId: string | null;
 
   constructor(
     message: string,
     status: number,
     errors: Record<string, string[]> = {},
+    requestId: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
+    this.requestId = requestId;
   }
 }
 
@@ -58,6 +61,7 @@ export async function apiFetch<T = unknown>(
       const record = (payload ?? {}) as {
         message?: string;
         errors?: Record<string, string[]>;
+        request_id?: string;
       };
       const gatewayUnavailable = [502, 503, 504].includes(response.status);
       throw new ApiError(
@@ -66,6 +70,7 @@ export async function apiFetch<T = unknown>(
           : record.message ?? `Request failed with status ${response.status}.`,
         response.status,
         record.errors ?? {},
+        record.request_id ?? response.headers.get("X-Request-ID"),
       );
     }
 
