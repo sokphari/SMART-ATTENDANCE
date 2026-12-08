@@ -126,6 +126,26 @@ class TeacherApiTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('department_id');
     }
 
+    public function test_failed_teacher_profile_insert_rolls_back_the_user_account(): void
+    {
+        $this->actingAsAdmin();
+        $department = Department::factory()->create();
+        Teacher::creating(static function (Teacher $teacher): void {
+            throw new RuntimeException('Synthetic teacher profile insert failure.');
+        });
+
+        $this->postJson('/api/v1/admin/teachers', [
+            'name' => 'Rollback Teacher',
+            'email' => 'teacher-rollback@example.edu',
+            'password' => 'secret-password',
+            'department_id' => $department->id,
+            'teacher_code' => 'TCH-ROLLBACK-1',
+        ])->assertInternalServerError();
+
+        $this->assertDatabaseMissing('users', ['email' => 'teacher-rollback@example.edu']);
+        $this->assertDatabaseMissing('teachers', ['teacher_code' => 'TCH-ROLLBACK-1']);
+    }
+
     public function test_unexpected_teacher_creation_failure_reaches_telegram_monitoring(): void
     {
         $this->actingAsAdmin();

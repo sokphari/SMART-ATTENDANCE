@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Api\V1\Admin;
 
+use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\TestCase;
 
 class BuildingSetupApiTest extends TestCase
@@ -94,6 +96,27 @@ class BuildingSetupApiTest extends TestCase
         $this->postJson('/api/v1/admin/buildings/setup', $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('floors.1.rooms.0.room_code');
+
+        $this->assertDatabaseCount('buildings', 0);
+        $this->assertDatabaseCount('floors', 0);
+        $this->assertDatabaseCount('classrooms', 0);
+    }
+
+    public function test_classroom_failure_rolls_back_the_building_and_floors(): void
+    {
+        $this->actAsAdmin();
+        $createdRooms = 0;
+
+        Classroom::creating(static function () use (&$createdRooms): void {
+            $createdRooms++;
+
+            if ($createdRooms === 2) {
+                throw new RuntimeException('Synthetic nested classroom failure.');
+            }
+        });
+
+        $this->postJson('/api/v1/admin/buildings/setup', $this->payload())
+            ->assertInternalServerError();
 
         $this->assertDatabaseCount('buildings', 0);
         $this->assertDatabaseCount('floors', 0);
